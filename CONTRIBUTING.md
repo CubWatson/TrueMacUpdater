@@ -337,6 +337,9 @@ by hand.
 6. Publish a GitHub release for that tag with **both files from the same run** attached.
    Rebuilding changes the archive, and with it the signature and the cask's checksum.
 
+Only the latest version is kept. When a new release is published, delete the previous releases
+and their tags, so the Releases page always shows exactly one version.
+
 Publishing starts the Homebrew workflow, which double-checks the cask against the published
 archive (and corrects it if they differ), then installs the release on a clean Mac. Watch that run
 go green before announcing a release.
