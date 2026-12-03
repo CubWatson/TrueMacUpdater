@@ -8,8 +8,8 @@ Notable changes to TrueMacUpdater, newest first. Versions follow
 The first public release.
 
 ### Installing
-- **Install with Homebrew**: `brew tap cubwatson/truemacupdater https://github.com/CubWatson/TrueMacUpdater`
-  then `brew install --cask cubwatson/truemacupdater/truemacupdater`. This installs the app and the
+- **Install with Homebrew**: `brew tap cubwatson/tmu https://github.com/CubWatson/TrueMacUpdater`
+  then `brew install --cask cubwatson/tmu/truemacupdater`. This installs the app and the
   `tmu` command, and the app opens without macOS's "could not verify" warning.
 - **Or with one command**, `install.sh`, which needs no Homebrew cask.
 

@@ -7,11 +7,11 @@ import Foundation
 public struct Engine: Sendable {
     public static let bundleID = "io.github.cubwatson.TrueMacUpdater"
 
-    /// The token of the Homebrew cask that installs TrueMacUpdater (this repository is its own tap, cubwatson/truemacupdater).
+    /// The token of the Homebrew cask that installs TrueMacUpdater (this repository is its own tap, cubwatson/tmu).
     public static let caskToken = "truemacupdater"
 
     /// True for TrueMacUpdater's own cask, however Homebrew names it ("truemacupdater" or the
-    /// fully qualified "cubwatson/truemacupdater/truemacupdater").
+    /// fully qualified "cubwatson/tmu/truemacupdater").
     static func isOwnCask(_ name: String) -> Bool {
         name.lowercased().split(separator: "/").last.map(String.init) == caskToken
     }

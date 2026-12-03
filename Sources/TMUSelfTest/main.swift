@@ -489,7 +489,8 @@ section("Release lookup for TrueMacUpdater itself") {
 
 section("TrueMacUpdater's own cask is not offered as an update") {
     expect(Engine.isOwnCask("truemacupdater"), "the bare token is recognised")
-    expect(Engine.isOwnCask("cubwatson/truemacupdater/truemacupdater"), "the fully qualified name is recognised")
+    expect(Engine.isOwnCask("cubwatson/tmu/truemacupdater"), "the fully qualified name is recognised")
+    expect(Engine.isOwnCask("cubwatson/truemacupdater/truemacupdater"), "so is the name under any other tap name")
     expect(Engine.isOwnCask("CubWatson/TrueMacUpdater/TrueMacUpdater"), "case does not matter")
     expect(!Engine.isOwnCask("truemacupdater-beta"), "a different cask with a similar name is not")
     expect(!Engine.isOwnCask("zed"), "other casks are not")

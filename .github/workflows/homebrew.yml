@@ -116,14 +116,14 @@ jobs:
       - name: Install exactly as the README says
         run: |
           set -euo pipefail
-          brew tap cubwatson/truemacupdater https://github.com/CubWatson/TrueMacUpdater
-          brew install --cask cubwatson/truemacupdater/truemacupdater
+          brew tap cubwatson/tmu https://github.com/CubWatson/TrueMacUpdater
+          brew install --cask cubwatson/tmu/truemacupdater
 
       - name: Style
-        run: brew style --cask cubwatson/truemacupdater/truemacupdater
+        run: brew style --cask cubwatson/tmu/truemacupdater
 
       - name: Audit
-        run: brew audit --cask --strict cubwatson/truemacupdater/truemacupdater
+        run: brew audit --cask --strict cubwatson/tmu/truemacupdater
 
       - name: The app is in place, intact and not flagged as downloaded
         run: |

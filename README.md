@@ -74,10 +74,11 @@ TrueMacUpdater needs a Mac with Apple silicon (M1 or later), macOS 14 or later, 
 
 ### With Homebrew (recommended)
 
-Open **Terminal** (in Applications → Utilities), paste this line, and press Return:
+Open **Terminal** (in Applications → Utilities), paste these two lines, and press Return:
 
 ```bash
-brew tap cubwatson/truemacupdater https://github.com/CubWatson/TrueMacUpdater && brew install --cask cubwatson/truemacupdater/truemacupdater
+brew tap cubwatson/tmu https://github.com/CubWatson/TrueMacUpdater
+brew install --cask cubwatson/tmu/truemacupdater
 ```
 
 That installs the app into Applications and the `tmu` command for Terminal. Then open
