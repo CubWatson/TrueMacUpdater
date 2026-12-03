@@ -1,0 +1,93 @@
+# Builds the project, runs the tests, and checks the installer on a clean Mac.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Also after a release, because the installer job installs the latest published release.
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Show the toolchain
+        run: |
+          sw_vers
+          swift --version
+
+      - name: Build
+        run: swift build
+
+      - name: Test
+        run: swift run tmu-selftest
+
+      - name: Release build of the app and the command-line tool
+        run: |
+          swift build -c release --product TMUApp
+          swift build -c release --product tmu
+
+      - name: Shell scripts parse
+        run: |
+          set -euo pipefail
+          for script in install.sh Scripts/*.sh; do
+            bash -n "$script"
+            echo "ok: $script"
+          done
+
+      - name: The cask is valid Ruby and names the archive the app expects
+        run: |
+          set -euo pipefail
+          ruby -c Casks/truemacupdater.rb
+          grep -q 'TrueMacUpdater-#{version}.zip"' Casks/truemacupdater.rb
+          grep -q '"TrueMacUpdater-\\(version).zip"' Sources/TMUCore/SelfUpdate.swift
+          grep -q 'TrueMacUpdater-\$version.zip"' install.sh
+
+  installer:
+    name: One-command installer
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Runs this commit's install.sh the way the README tells people to: piped into bash. It
+      # installs the latest published release, so it also proves that release is installable.
+      - name: Install into a scratch folder
+        env:
+          TMU_INSTALL_DIR: ${{ runner.temp }}/Applications
+          TMU_NO_OPEN: "1"
+        run: cat install.sh | bash
+
+      - name: The app is intact, not flagged as downloaded, and opens
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/Applications/TrueMacUpdater.app"
+          test -d "$app"
+          codesign --verify --deep --strict "$app"
+          if xattr -r "$app" | grep -q com.apple.quarantine; then
+            echo "::error::The installed app carries the download flag, so macOS would block it."
+            exit 1
+          fi
+          "$app/Contents/Resources/tmu" --version
+          open "$app"
+          for _ in $(seq 1 20); do
+            if pgrep -x TrueMacUpdater >/dev/null; then
+              echo "TrueMacUpdater is running."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::TrueMacUpdater did not start."
+          exit 1

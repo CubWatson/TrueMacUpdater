@@ -1,0 +1,106 @@
+name: 📦 An app isn't updating
+description: An app is missing from the list, shows as "Not Tracked", has the wrong version, or won't update.
+title: "[App] "
+labels: ["app support", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        TrueMacUpdater works out how to update each app on its own, and sometimes it gets one wrong or can't find a source for it. Telling us about the app is how that gets fixed for everyone.
+
+        One app per report, please. It keeps things easy to track.
+
+  - type: input
+    id: app-name
+    attributes:
+      label: Which app?
+      description: The name as it appears in your Applications folder.
+      placeholder: "Example: Affinity Photo 2"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: symptom
+    attributes:
+      label: What's wrong?
+      options:
+        - It's listed under "Not Tracked"
+        - It says the app is up to date, but a newer version exists
+        - It offers an update, but the update fails
+        - It shows the wrong version number
+        - It offers an update for the wrong app
+        - The app doesn't appear in All Apps at all
+        - Something else (describe below)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: origin
+    attributes:
+      label: How did you install the app?
+      options:
+        - Downloaded from the developer's website
+        - Mac App Store
+        - Homebrew
+        - It came with a work or school setup
+        - Not sure
+    validations:
+      required: true
+
+  - type: input
+    id: installed-version
+    attributes:
+      label: Version you have installed
+      description: Open the app, then choose "About" from the menu named after the app.
+      placeholder: "2.5.3"
+
+  - type: input
+    id: latest-version
+    attributes:
+      label: Newest version available (if you know it)
+      placeholder: "2.6.0"
+
+  - type: input
+    id: website
+    attributes:
+      label: The app's website or download page
+      description: This is the quickest way for us to find where its updates come from.
+      placeholder: "https://example.com/app"
+
+  - type: textarea
+    id: shown
+    attributes:
+      label: What does TrueMacUpdater show for it?
+      description: Open the **All Apps** tab, find the app, and type what's written under its name, or attach a screenshot. If an update failed, click the red "Failed" label to see the reason and include that.
+      placeholder: "Example: Version 2.5.3 · Updates itself; it has no public update feed"
+    validations:
+      required: true
+
+  - type: textarea
+    id: technical
+    attributes:
+      label: For developers (optional)
+      description: |
+        If you're comfortable in Terminal, any of these save a round trip:
+
+        - the app's line from `tmu apps`
+        - its bundle identifier: `mdls -name kMDItemCFBundleIdentifier /Applications/NAME.app`
+        - whether Homebrew knows it: `brew search --cask NAME`
+      render: text
+
+  - type: input
+    id: tmu-version
+    attributes:
+      label: TrueMacUpdater version
+      description: The small grey text in the bottom-right corner of the window.
+      placeholder: "1.2.2"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I looked through the [existing issues](https://github.com/CubWatson/TrueMacUpdater/issues?q=is%3Aissue) for this app.
+          required: true
