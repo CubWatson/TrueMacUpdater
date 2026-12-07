@@ -275,6 +275,20 @@ knowledge is needed.
 | You have an idea or a request | **Suggest an idea** |
 | You found a security problem | [Private reporting](SECURITY.md), not a public issue |
 
+## Contributors wanted
+
+TrueMacUpdater is maintained by one person, and help is very welcome, whether you write Swift or
+not. Good places to start:
+
+- **Try it on your Mac** and [report an app it gets wrong](https://github.com/CubWatson/TrueMacUpdater/issues/new/choose).
+  Every Mac has a different set of apps, so this is the most useful thing anyone can do.
+- **Pick up an issue** labelled [`good first issue`](https://github.com/CubWatson/TrueMacUpdater/labels/good%20first%20issue)
+  or [`help wanted`](https://github.com/CubWatson/TrueMacUpdater/labels/help%20wanted).
+- **Ask a question or share an idea** in [Discussions](https://github.com/CubWatson/TrueMacUpdater/discussions).
+
+The open work, in order of value, is listed under
+[Where things stand](CONTRIBUTING.md#where-things-stand).
+
 ## Development
 
 The project builds with just the Xcode Command Line Tools and has no third-party dependencies.
