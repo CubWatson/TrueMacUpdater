@@ -1,0 +1,64 @@
+name: 💡 Suggest an idea
+description: Something TrueMacUpdater could do, or could do better.
+title: "[Idea] "
+labels: ["enhancement", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome, big or small. The most helpful suggestions start from the problem you ran into rather than from a particular solution.
+
+        A few things are left out on purpose and are unlikely to change: TrueMacUpdater doesn't restart your Mac, and it doesn't install anything it can't verify.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: What prompted the idea? What's awkward, slow or missing today?
+      placeholder: "Example: I only open TrueMacUpdater when I remember to, so my apps are often weeks behind."
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see?
+      placeholder: "Example: An option to check once a day and show a notification when updates are waiting."
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Is there another way you get by today? (optional)
+      description: A workaround, another app, or a different approach you considered.
+
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where would this live?
+      options:
+        - Not sure
+        - The app window
+        - The tmu command in Terminal
+        - Both
+        - A new kind of thing to update
+        - Installing or updating TrueMacUpdater itself
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you like to help build it? (optional)
+      description: Entirely optional. The [contributing guide](https://github.com/CubWatson/TrueMacUpdater/blob/main/CONTRIBUTING.md) explains how the project is put together.
+      options:
+        - label: I'd be willing to work on this.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I looked through the [existing issues](https://github.com/CubWatson/TrueMacUpdater/issues?q=is%3Aissue) and didn't find this idea.
+          required: true
