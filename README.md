@@ -18,7 +18,7 @@
 One window that keeps everything on a Mac up to date: macOS itself, App Store apps, Homebrew
 packages, and the apps you downloaded and dragged into Applications.
 
-![TrueMacUpdater showing available updates](docs/screenshot.jpg)
+![TrueMacUpdater listing four updates it can install and one newer version to get yourself](docs/screenshot.jpg)
 
 > [!NOTE]
 > **A note from the author.** This project is completely vibe-coded: the code was written with AI.
@@ -106,6 +106,8 @@ remembered between checks: every check decides again.
 | **Check Only** | TrueMacUpdater can see the latest version but can't install it. When a newer one is out, the app appears under **Update These Yourself** with a button that opens where that version is. It is never part of *Update All*. |
 | **Helpers** | Small launchers that belong to another program and update along with it. |
 | **Not Tracked** | No source knows the app. The reason is shown next to it. |
+
+![The All Apps tab, listing a check-only app above the tracked ones](docs/screenshot-all-apps.jpg)
 
 A tracked app can still show "can't be compared" or "its update feed couldn't be read". It is
 tracked because the source is known, even though this particular check did not get an answer.
