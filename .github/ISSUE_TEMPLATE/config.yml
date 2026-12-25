@@ -1,0 +1,9 @@
+# The "New issue" page shows the forms in this folder, then these links.
+blank_issues_enabled: false
+contact_links:
+  - name: 🔒 Report a security problem
+    url: https://github.com/CubWatson/TrueMacUpdater/security/advisories/new
+    about: Found a way TrueMacUpdater could be misused? Please report it privately here, not in a public issue.
+  - name: 📖 Read the guide
+    url: https://github.com/CubWatson/TrueMacUpdater#readme
+    about: How to install TrueMacUpdater, what it updates, and what it deliberately doesn't do.

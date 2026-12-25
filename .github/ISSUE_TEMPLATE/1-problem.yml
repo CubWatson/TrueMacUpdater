@@ -1,0 +1,116 @@
+name: 🐞 Something isn't working
+description: TrueMacUpdater crashed, showed an error, got stuck, or did something you didn't expect.
+title: "[Problem] "
+labels: ["bug", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. You don't need to be technical: describe what you saw in your own words and fill in what you can. Fields marked with a red asterisk are the only ones required.
+
+        **If an app isn't being updated or isn't showing up**, the "An app isn't updating" form is a better fit and quicker to fill in.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, and what did TrueMacUpdater do? A screenshot helps a lot. You can drag an image straight into this box.
+      placeholder: "Example: I clicked Update All. Three apps updated, then it stayed on “Updating Zoom” for ten minutes and never finished."
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+      placeholder: "Example: I expected Zoom to update like the others, or to be told why it couldn't."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part was involved?
+      description: Pick the closest match. "Not sure" is a perfectly good answer.
+      options:
+        - Not sure
+        - Checking for updates
+        - Updating an app I installed myself
+        - Updating an App Store app
+        - Updating Homebrew packages
+        - macOS system updates
+        - Updating TrueMacUpdater itself
+        - The password prompt
+        - The window or how something looks
+        - The tmu command in Terminal
+        - Installing TrueMacUpdater
+    validations:
+      required: true
+
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: Does it happen every time?
+      options:
+        - Every time
+        - Sometimes
+        - It happened once
+        - I haven't tried again
+    validations:
+      required: true
+
+  - type: input
+    id: tmu-version
+    attributes:
+      label: TrueMacUpdater version
+      description: It's the small grey text in the bottom-right corner of the window, for example "TMU 1.2.2". In Terminal, run `tmu --version`.
+      placeholder: "1.2.2"
+    validations:
+      required: true
+
+  - type: input
+    id: macos-version
+    attributes:
+      label: macOS version
+      description: Apple menu → About This Mac.
+      placeholder: "macOS 15.3"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: mac
+    attributes:
+      label: What kind of Mac?
+      description: Apple menu → About This Mac. If it lists a "Chip" such as Apple M1, M2, M3 or M4, it's Apple silicon. If it lists a "Processor" from Intel, it's Intel.
+      options:
+        - Apple silicon (M1, M2, M3, M4 …)
+        - Intel
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: activity
+    attributes:
+      label: Activity log (optional, but the single most useful thing you can add)
+      description: |
+        In TrueMacUpdater, click **Show Activity** in the bottom-right corner, select the text, copy it and paste it here. It shows exactly what ran and where it stopped.
+
+        Please glance over it first and remove anything you'd rather not share, such as your Mac's user name in a file path.
+      render: text
+
+  - type: textarea
+    id: anything-else
+    attributes:
+      label: Anything else?
+      description: Anything that might be relevant. For example, was the app open at the time, are you on a work Mac, or did this start after a particular update?
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I looked through the [existing issues](https://github.com/CubWatson/TrueMacUpdater/issues?q=is%3Aissue) and didn't find this one.
+          required: true
+        - label: This is not a security problem. (Those go through [private reporting](https://github.com/CubWatson/TrueMacUpdater/security/advisories/new) instead.)
+          required: true
