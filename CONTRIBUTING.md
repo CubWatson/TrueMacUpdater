@@ -22,9 +22,9 @@ it is put together, and make a change that fits.
 
 Read this first if you are picking the project up, whether you are a person or an AI agent.
 
-**The latest release is 1.5.0.** `main` may be ahead of it. Only the latest version is kept:
-each release replaces the one before it, and the public history starts again from one commit
-(see [Releasing](#releasing-maintainers)). Work done after a release is listed under "Unreleased"
+**The latest release is 1.5.1.** `main` may be ahead of it. From 1.5.0 on, every release, its tag
+and the commits between them are kept (see [Releasing](#releasing-maintainers)); earlier versions
+are not in this repository. Work done after a release is listed under "Unreleased"
 in [CHANGELOG.md](CHANGELOG.md) until the next one.
 
 **What 1.3.0 changed.** TrueMacUpdater no longer needs extra software to update apps. It
@@ -42,6 +42,10 @@ and results say when a source could not be reached. The changelog has the full l
 (`NewsFeed.swift`), an app that another app's installer brought along is listed as belonging to it,
 and a launcher without an icon borrows the one of its app (`AppResolver.owner` and `iconPath`).
 
+**What 1.5.1 changed.** An app that installs its own update when TrueMacUpdater quits it is
+recognised as updated (`Engine.reachedWithoutUs`), and the installer stops when the installed app is no
+longer the copy it started from (`Installer.requireUnchanged`).
+
 **How it has been verified.**
 - The self-tests (`swift run tmu-selftest`) cover every parser, matching rule and installer
   refusal, and the part of the decision chain that needs no network.
@@ -49,7 +53,7 @@ and a launcher without an icon borrows the one of its app (`AppResolver.owner` a
   `tmu-selftest --live-e2e` (see [Testing](#testing)), including apps that were not installed on
   the test Mac, and a copy signed by a different developer, which was refused.
 - The code of 1.3.0 has had a security review and a correctness review; every finding that was
-  fixed has a test. The changes in 1.4.0 and 1.5.0 have tests but no
+  fixed has a test. The changes since 1.4.0 have tests but no
   independent review yet.
 
 **What has not been verified yet**, and is worth doing:
@@ -270,8 +274,9 @@ reason, because the reason is what tells you whether your change is safe.
 bundle identifier matches; the code signature is valid; the new bundle is signed with a
 certificate Apple issued to the installed copy's developer team; the developer's EdDSA signature
 verifies when the installed app embeds a key, or else the file matches the checksum its source
-published and macOS's Gatekeeper accepts it; and the new version is not older, is not the
-copy already installed, and runs on this macOS and processor. Replacing an application is the most dangerous thing this tool does. A new source must
+published and macOS's Gatekeeper accepts it; the new version is not older, is not the
+copy already installed, and runs on this macOS and processor; and the installed app has not changed since
+the update started. Replacing an application is the most dangerous thing this tool does. A new source must
 feed this path, never add a second one.
 
 **A team identifier is not proof of who signed something.**
@@ -545,8 +550,9 @@ by hand.
 6. Publish a GitHub release for that tag with **both files from the same run** attached.
    Rebuilding changes the archive, and with it the signature and the cask's checksum.
 
-Only the latest version is kept. When a new release is published, delete the previous releases
-and their tags, so the Releases page always shows exactly one version.
+Older releases stay. Don't delete a release or its tag, and don't rewrite `main`: add commits on
+top. The newest release must be the one GitHub marks as "Latest", because the app's updater,
+`install.sh` and the Homebrew workflow all ask for that one.
 
 Publishing starts the Homebrew workflow, which double-checks the cask against the published
 archive (and corrects it if they differ), then installs the release on a clean Mac. Watch that run

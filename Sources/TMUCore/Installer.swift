@@ -179,6 +179,9 @@ public enum Installer {
         guard Self.canRun(Self.processors(of: newBundle), insteadOf: Self.processors(of: URL(fileURLWithPath: app.path))) else {
             throw InstallError("The download is for a different kind of Mac processor than the installed app, so it was not installed.")
         }
+        // `app` was read before the download. If the copy on disk is another one by now, the checks
+        // below would compare the download with an app that is no longer there.
+        try requireUnchanged(app)
         // A source can announce a version before its download has changed. Reporting that as an
         // update would be untrue, and it would be on offer again at the next check.
         if Fingerprint(newBundle.path) == Fingerprint(app.path) {
@@ -220,6 +223,8 @@ public enum Installer {
             throw InstallError("The copy prepared for installing no longer matches what was verified, so nothing was installed.")
         }
 
+        // Copying takes a while too, so ask again at the last moment.
+        try requireUnchanged(app)
         do {
             if fm.fileExists(atPath: target.path) {
                 _ = try fm.replaceItemAt(target, withItemAt: staged)
@@ -232,6 +237,19 @@ public enum Installer {
     }
 
     // MARK: - Comparing copies
+
+    /// Refuses to go on when the installed app is no longer the copy `app` describes.
+    ///
+    /// Many apps keep an update ready and install it the moment they quit, which is just when
+    /// TrueMacUpdater has asked them to. Their copy can be newer than the download, so it stays.
+    private static func requireUnchanged(_ app: InstalledApp) throws {
+        guard let now = InstalledApp.read(at: app.path) else {
+            throw InstallError("\(app.name) was moved or removed while its update was being prepared, so nothing was installed.")
+        }
+        guard now.version == app.version, now.build == app.build, now.bundleID == app.bundleID else {
+            throw InstallError("\(app.name) changed while its update was being prepared (it is now version \(now.version ?? now.build ?? "?")), so it was left as it is. Check again.")
+        }
+    }
 
     /// What tells one installed copy of an app from another. Equal only when both copies are
     /// signed and really are the same: an unsigned app can't be compared, and never equals itself.

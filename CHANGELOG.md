@@ -3,6 +3,18 @@
 Notable changes to TrueMacUpdater, newest first. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## 1.5.1 (28 December 2026)
+
+### Fixed
+- **An app that updates itself when it closes is no longer reported as failed.** TrueMacUpdater quits an
+  open app to update it, and some apps use that moment to install an update they had waiting. The result
+  now says the app is updated, and the details say that it did so itself.
+- **A newer copy is never replaced with an older one** when an app updates itself while TrueMacUpdater is
+  still preparing its download. If the app changes in the meantime, it is left as it is.
+
+### Releases
+- Older versions now stay available on the Releases page. Up to 1.5.0 each release replaced the last.
+
 ## 1.5.0 (25 December 2026)
 
 ### More covered

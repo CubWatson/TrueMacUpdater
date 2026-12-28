@@ -24,7 +24,7 @@ public struct Engine: Sendable {
 
     /// The single source of the version number. `Scripts/build-app.sh` stamps it into the app's
     /// Info.plist, and the command-line tool prints it.
-    public static let version = "1.5.0"
+    public static let version = "1.5.1"
 
     /// The places an app's updates can come from that can be switched off.
     public enum SourceKind: String, CaseIterable, Sendable {
@@ -540,6 +540,13 @@ public struct Engine: Sendable {
         events(.started(id: item.id))
         let log: @Sendable (String) -> Void = { events(.log(id: item.id, line: $0)) }
 
+        // The list may be older than the app. Don't quit anything for an update that is there.
+        if let now = Self.reachedWithoutUs(item) {
+            log("\(item.name) is already version \(now), so there is nothing to install.")
+            events(.finished(id: item.id, outcome: .updated(newVersion: now)))
+            return
+        }
+
         var reopen = false
         if item.appPath != nil, RunningApps.isRunning(bundleID: item.bundleID) {
             if RunningApps.isHost(bundleID: item.bundleID) {
@@ -573,6 +580,17 @@ public struct Engine: Sendable {
         events(.finished(id: item.id, outcome: outcome))
     }
 
+    /// The version on disk, when the app has reached the version on offer although this update
+    /// didn't install it. Quitting an app is often what makes its own updater install the update
+    /// it had waiting, so this can become true at any moment of an update.
+    static func reachedWithoutUs(_ item: UpdateItem) -> String? {
+        guard let now = item.appPath.flatMap(InstalledApp.read(at:))?.version,
+              let before = item.installedVersion, let offered = item.availableVersion,
+              Version(now).isComparable, Version(before).isComparable, Version(offered).isComparable,
+              Version(now) > Version(before), Version(now) >= Version(offered) else { return nil }
+        return now
+    }
+
     private func install(
         _ item: UpdateItem, credentials: AdminPassword?, log: @escaping @Sendable (String) -> Void
     ) async -> UpdateOutcome {
@@ -589,6 +607,13 @@ public struct Engine: Sendable {
             if let now = item.appPath.flatMap(InstalledApp.read(at:)) { rememberInstall(item, now) }
             return .updated(newVersion: diskVersion())
         }
+        /// What to report when TrueMacUpdater's own install stopped. If the app got to the offered
+        /// version by itself meanwhile, there is nothing left to do and nothing has failed.
+        func stopped(_ error: Error) -> UpdateOutcome {
+            guard let now = Self.reachedWithoutUs(item) else { return .failed(error.localizedDescription) }
+            log("\(item.name) updated itself to version \(now) in the meantime, so its own copy was kept.")
+            return .updated(newVersion: now)
+        }
         let before = item.appPath.map(Installer.Fingerprint.init)
         /// Homebrew marks everything it installs as freshly downloaded, which makes macOS ask
         /// "are you sure you want to open it?" again after every update.
@@ -596,6 +621,10 @@ public struct Engine: Sendable {
             // Homebrew also exits 0 when it decides there is nothing to do, so the app on disk
             // is the judge, as it is for the App Store.
             if result.ok, let before, let path = item.appPath, Installer.Fingerprint(path) == before {
+                if let now = Self.reachedWithoutUs(item) {
+                    log("\(item.name) is already version \(now), so there was nothing to install.")
+                    return .updated(newVersion: now)
+                }
                 return .failed("Homebrew finished without an error, but \(item.name) on disk is still version \(before.version ?? "?").")
             }
             if result.ok, let path = item.appPath, await Gatekeeper.clearDownloadFlagIfTrusted(path) {
@@ -628,14 +657,14 @@ public struct Engine: Sendable {
             } catch {
                 // The app's own download couldn't be used (for example it is an installer package).
                 // Homebrew's catalog lists a plain download of this same app, so use that.
-                guard let fallback = item.fallback else { return .failed(error.localizedDescription) }
+                guard let fallback = item.fallback, Self.reachedWithoutUs(item) == nil else { return stopped(error) }
                 log(error.localizedDescription)
                 log("Installing the copy listed in Homebrew’s catalog instead…")
                 do {
                     try await Installer.install(Installer.Request(fallback), over: app, log: log)
                     return .updated(newVersion: diskVersion())   // not the version that was offered
                 } catch {
-                    return .failed(error.localizedDescription)
+                    return stopped(error)
                 }
             }
 
@@ -647,7 +676,7 @@ public struct Engine: Sendable {
                 try await Installer.install(Installer.Request(download), over: app, log: log)
                 return installed()
             } catch {
-                return .failed(error.localizedDescription)
+                return stopped(error)
             }
 
         case .npm(let package):

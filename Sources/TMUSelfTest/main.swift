@@ -1537,6 +1537,17 @@ section("Tracked, check-only and hand-off rules") {
     expect(AppResolver.untrackedReason(app("A.app", id: "com.apple.dt.Thing", version: "1")).contains("Apple"), "an Apple app outside the App Store says so")
 }
 
+/// What one update run reported. Events arrive from the engine's task, so access is locked.
+final class RaceLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _lines: [String] = []
+    private var _outcome: UpdateOutcome?
+    var lines: [String] { lock.withLock { _lines } }
+    var outcome: UpdateOutcome? { lock.withLock { _outcome } }
+    func add(_ line: String) { lock.withLock { _lines.append(line) } }
+    func finish(_ outcome: UpdateOutcome) { lock.withLock { _outcome = outcome } }
+}
+
 // MARK: - The shared installer (real archives of real, signed bundles; no network)
 
 print("• Installer checks")
@@ -1711,6 +1722,91 @@ do {
     expect(installedVersion() == "2.0", "the installed copy is now the new version (got \(installedVersion() ?? "nil"))")
     let intact = await Shell.run("/usr/bin/codesign", ["--verify", "--deep", "--strict", destination.path])
     expect(intact.ok, "the installed copy's code signature is intact")
+
+    // An app can install its own waiting update the moment TrueMacUpdater quits it (Squirrel does),
+    // so the copy on disk can change between the check and the swap. The whole path runs here:
+    // the engine, a signed download from a file, and another program replacing the app meanwhile.
+    do {
+        let racing = root.appendingPathComponent("Racing/Widget.app")
+        func place(_ version: String, build: String) async throws {
+            let fresh = root.appendingPathComponent("fresh-\(UUID().uuidString)/Widget.app")
+            try await makeApp(at: fresh, bundleID: "com.acme.widget", version: version, build: build, key: publicKey)
+            try? fm.removeItem(at: racing)
+            try fm.createDirectory(at: racing.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try fm.moveItem(at: fresh, to: racing)
+        }
+        /// Updates 1.0 to `offered`. When the installer logs a line starting with `moment`, the app
+        /// on disk is replaced by `replacement`, as its own updater would do.
+        func race(offered: String, archive: URL, at moment: String?, replacement: URL?) async throws -> (UpdateOutcome?, [String]) {
+            let update = SparkleUpdate(downloadURL: archive, build: "20", shortVersion: offered, edSignature: try signature(archive), expectedLength: nil)
+            let item = UpdateItem(id: "app:com.acme.widget", name: "Widget", source: .application, installedVersion: "1.0",
+                                  availableVersion: offered, method: .sparkle(update), appPath: racing.path, bundleID: "com.acme.widget")
+            var engine = Engine(roots: [])
+            engine.installs = LookupCache(file: root.appendingPathComponent("installs-\(UUID().uuidString).json"), keepFor: 60)
+            let seen = RaceLog()
+            await engine.update([item], runningApps: .updateInPlace) { event in
+                switch event {
+                case .log(_, let line):
+                    seen.add(line)
+                    if let moment, let replacement, line.hasPrefix(moment) {
+                        try? FileManager.default.removeItem(at: racing)
+                        try? FileManager.default.copyItem(at: replacement, to: racing)
+                    }
+                case .finished(_, let outcome): seen.finish(outcome)
+                case .started: break
+                }
+            }
+            return (seen.outcome, seen.lines)
+        }
+        func onDisk() -> String? { InstalledApp.read(at: racing.path)?.version }
+
+        // The archive holds exactly the copy the app's own updater installs.
+        let own = root.appendingPathComponent("own/Widget.app")
+        try await makeApp(at: own, bundleID: "com.acme.widget", version: "2.0", build: "20", key: publicKey)
+        let ownArchive = root.appendingPathComponent("own.zip")
+        _ = await Shell.run("/usr/bin/ditto", ["-c", "-k", "--keepParent", own.path, ownArchive.path], timeout: 60)
+        let newer = root.appendingPathComponent("newer/Widget.app")
+        try await makeApp(at: newer, bundleID: "com.acme.widget", version: "3.0", build: "30", key: publicKey)
+        let between = root.appendingPathComponent("between/Widget.app")
+        try await makeApp(at: between, bundleID: "com.acme.widget", version: "1.5", build: "15", key: publicKey)
+
+        try await place("1.0", build: "10")
+        var (result, lines) = try await race(offered: "2.0", archive: ownArchive, at: nil, replacement: nil)
+        expect(result == .updated(newVersion: "2.0") && onDisk() == "2.0", "left alone, the update installs (\(String(describing: result)))")
+
+        try await place("1.0", build: "10")
+        (result, lines) = try await race(offered: "2.0", archive: ownArchive, at: "Downloading", replacement: own)
+        expect(result == .updated(newVersion: "2.0"), "an app that updated itself during the download is updated, not failed (\(String(describing: result)))")
+        expect(lines.contains { $0.contains("updated itself") }, "…and the log says who did it")
+
+        // The row can be out of date before the update starts ("Try Again" after the race).
+        (result, lines) = try await race(offered: "2.0", archive: ownArchive, at: nil, replacement: nil)
+        expect(result == .updated(newVersion: "2.0"), "an app already on the offered version is updated, not failed (\(String(describing: result)))")
+        expect(!lines.contains { $0.hasPrefix("Downloading") }, "…without downloading it again")
+
+        // A newer copy than the download must survive, whenever it arrives.
+        for moment in ["Downloading", "Developer signature", "Installing to"] {
+            try await place("1.0", build: "10")
+            (result, _) = try await race(offered: "2.0", archive: ownArchive, at: moment, replacement: newer)
+            expect(onDisk() == "3.0", "a newer copy that arrives at “\(moment)” is not replaced with an older one (now \(onDisk() ?? "nil"))")
+            expect(result == .updated(newVersion: "3.0"), "…and is reported as what is installed (\(String(describing: result)))")
+        }
+
+        // Changed, but not to what was offered: left alone, and not called a success.
+        try await place("1.0", build: "10")
+        (result, _) = try await race(offered: "2.0", archive: ownArchive, at: "Installing to", replacement: between)
+        expect(onDisk() == "1.5", "an app that changed meanwhile is left as it is (now \(onDisk() ?? "nil"))")
+        if case .failed(let why)? = result { expect(why.contains("changed while"), "…with the reason (\(why))") }
+        else { expect(false, "…and is not reported as updated (\(String(describing: result)))") }
+
+        // The honest failure stays: the source announces 2.0, its download is still 1.0.
+        try await place("1.0", build: "10")
+        let staleArchive = root.appendingPathComponent("stale.zip")
+        _ = await Shell.run("/usr/bin/ditto", ["-c", "-k", "--keepParent", racing.path, staleArchive.path], timeout: 60)
+        (result, _) = try await race(offered: "2.0", archive: staleArchive, at: nil, replacement: nil)
+        if case .failed(let why)? = result { expect(why.contains("already installed"), "a download that hasn't changed yet is still a failure (\(why))") }
+        else { expect(false, "a download that hasn't changed yet is still a failure (\(String(describing: result)))") }
+    }
 
     // The developer check wants a certificate from Apple, not a team name written in a signature.
     expect(!CodeSignature.isSigned(at: destination.path, byTeam: "ABCDE12345"), "an ad-hoc signed app is never 'signed by' any team")

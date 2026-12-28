@@ -1,6 +1,6 @@
 cask "truemacupdater" do
-  version "1.5.0"
-  sha256 "93356307aa826cffda992bb02fadc6842414c33fd6cb3a7d4c4a8c1af0e66ce5"
+  version "1.5.1"
+  sha256 "5e781b53babaa69146dad9e5f5d151daacda07f4eebc6cd2055126b0e1725a30"
 
   url "https://github.com/CubWatson/TrueMacUpdater/releases/download/v#{version}/TrueMacUpdater-#{version}.zip"
   name "TrueMacUpdater"
